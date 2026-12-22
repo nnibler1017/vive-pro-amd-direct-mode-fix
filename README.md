@@ -58,15 +58,21 @@ Used automatically by `Fix Vive Pro Direct Mode.bat`. You can also run it from P
 
 *(Double-dash flags `--status` and `--unregister` are also supported, including when passed to `Fix Vive Pro Direct Mode.bat`.)*
 
-### Python 3 Alternative (`fix_vive_pro_direct_mode.py`)
+### 64-bit Python 3 Alternative (`fix_vive_pro_direct_mode.py`)
 
-Uses only Python's built-in `ctypes` standard library:
+Use **64-bit Python on Windows**. The LiquidVR offsets assume 64-bit pointers. If your Python is 32-bit, use the PowerShell script above. No extra packages are needed.
+
+Running without arguments registers the headset. Use `--help` for usage or `--status` to check visibility. Unknown or combined options exit before loading LiquidVR.
 
 ```powershell
 python fix_vive_pro_direct_mode.py
 python fix_vive_pro_direct_mode.py --status
 python fix_vive_pro_direct_mode.py --unregister
 ```
+
+### Checking the result
+
+After either script succeeds, allow Windows a few seconds to update. If the headset still appears as a monitor, follow the Link Box step above. Check that your other displays retain their layout. Start SteamVR and look for `Headset is using direct mode` in the **latest startup** in Steam's `logs/vrcompositor.txt`. Confirm that you see VR and that the view follows head movement. A successful registration alone cannot verify headset output.
 
 ## Compatibility
 

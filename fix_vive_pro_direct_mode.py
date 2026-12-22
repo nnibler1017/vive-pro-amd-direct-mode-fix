@@ -54,8 +54,11 @@ def enumerate_displays(mgr: ctypes.c_void_p, mode: int):
     enum_ptr = ctypes.c_void_p()
     res = enum_fn(mgr, mode, ctypes.byref(enum_ptr))
     displays = []
-    if res != 0 or not enum_ptr.value:
+    if res != 0:
         return res, displays
+    if not enum_ptr.value:
+        # A successful call without an enumerator gives us no visibility data.
+        return None, displays
 
     try:
         next_fn = get_vfn(
@@ -80,6 +83,23 @@ def enumerate_displays(mgr: ctypes.c_void_p, mode: int):
         release_obj(enum_ptr)
 
     return 0, displays
+
+
+def visibility_message(private, public):
+    """Report only what the two display lists establish, regardless of the command."""
+    private_result, priv = private
+    public_result, pub = public
+    if private_result != 0 or public_result != 0:
+        return "Status: Display enumeration failed. Vive Pro visibility is unknown."
+    vive_priv = any(v == VIVE_PRO_VID and p == VIVE_PRO_PID for _, v, p in priv)
+    vive_pub = any(v == VIVE_PRO_VID and p == VIVE_PRO_PID for _, v, p in pub)
+    if vive_priv and vive_pub:
+        return "Status: Both display lists contain the Vive Pro. Check again with --status."
+    if vive_priv:
+        return "Status: AMD lists the Vive Pro as HIDDEN from the desktop."
+    if vive_pub:
+        return "Status: Vive Pro is currently listed as a desktop monitor."
+    return "Status: No matching Vive Pro detected. Check Link Box power and retry --status."
 
 
 def main() -> int:
@@ -179,16 +199,9 @@ def run(*, status_only: bool, unregister: bool) -> int:
         release_obj(mgr)
         mgr = ctypes.c_void_p()
         if create_mgr(disp_factory, 0, ctypes.byref(mgr)) == 0 and mgr.value:
-            _, priv = enumerate_displays(mgr, 2)
-            _, pub = enumerate_displays(mgr, 0)
-            vive_priv = any(v == VIVE_PRO_VID and p == VIVE_PRO_PID for _, v, p in priv)
-            vive_pub = any(v == VIVE_PRO_VID and p == VIVE_PRO_PID for _, v, p in pub)
-            if vive_priv:
-                print("Status: Vive Pro is currently connected and HIDDEN in Direct Display Mode.")
-            elif vive_pub:
-                print("Status: Vive Pro is still listed as a desktop monitor. Power-cycle the Link Box.")
-            else:
-                print("Status: Registration applied. Turn on your Vive Pro Link Box and launch SteamVR.")
+            print(visibility_message(enumerate_displays(mgr, 2), enumerate_displays(mgr, 0)))
+        else:
+            print("Status: Cannot reopen the display manager. Vive Pro visibility is unknown.")
     finally:
         release_obj(mgr)
 

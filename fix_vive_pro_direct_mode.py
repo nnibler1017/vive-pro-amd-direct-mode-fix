@@ -83,10 +83,25 @@ def enumerate_displays(mgr: ctypes.c_void_p, mode: int):
 
 
 def main() -> int:
-    args = set(sys.argv[1:])
-    unregister = "--unregister" in args or "--disable" in args
-    status_only = "--status" in args
+    args = sys.argv[1:]
+    usage = "Usage: python fix_vive_pro_direct_mode.py [--status | --unregister | --disable]"
+    if args in (["-h"], ["--help"]):
+        print(usage)
+        print("No arguments registers the Vive Pro. --status only checks visibility.")
+        return 0
+    status_only = args == ["--status"]
+    unregister = args in (["--unregister"], ["--disable"])
+    if args and not (status_only or unregister):
+        print(usage, file=sys.stderr)
+        return 2
+    if sys.platform != "win32" or ctypes.sizeof(ctypes.c_void_p) != 8:
+        print("ERROR: Use 64-bit Python on Windows or the PowerShell script.", file=sys.stderr)
+        return 1
 
+    return run(status_only=status_only, unregister=unregister)
+
+
+def run(*, status_only: bool, unregister: bool) -> int:
     dll_path = os.path.join(
         os.environ.get("SystemRoot", r"C:\Windows"), "System32", "amdlvr64.dll"
     )
